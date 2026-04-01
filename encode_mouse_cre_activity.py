@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Intersect mouse BED regions with ENCODE/SCREEN cCREs and derive biosample activity
+Intersect BED regions with ENCODE/SCREEN cCREs and derive biosample activity
 profiles for overlapping cCREs.
 """
 
@@ -31,8 +31,16 @@ _PD_READ_CSV_BAD_LINES: dict = (
     else {"error_bad_lines": False, "warn_bad_lines": False}
 )
 
-DEFAULT_CCRE_BED_URL = "https://downloads.wenglab.org/Registry-V4/mm10-cCREs.bed"
-DEFAULT_GRAPHQL_URL = "https://factorbook.api.wenglab.org/graphql"
+CCRE_BED_URLS = {
+    "mm10": "https://downloads.wenglab.org/Registry-V4/mm10-cCREs.bed",
+    "hg38": "https://downloads.wenglab.org/Registry-V4/GRCh38-cCREs.bed",
+}
+# Assembly identifiers as expected by the SCREEN GraphQL API.
+ASSEMBLY_API_NAME = {
+    "mm10": "mm10",
+    "hg38": "grch38",
+}
+DEFAULT_GRAPHQL_URL = "https://screen.api.wenglab.org/graphql"
 ACCESSION_RE = re.compile(r"^[A-Z]{2}\d{2}E\d+$")
 KNOWN_GROUPS = {
     "PLS",
@@ -73,13 +81,13 @@ class WorkflowError(RuntimeError):
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Intersect BED regions with mouse ENCODE cCREs and derive biosample activity profiles."
+        description="Intersect BED regions with ENCODE cCREs and derive biosample activity profiles."
     )
-    parser.add_argument("--regions", required=True, help="Input BED file of regions of interest (mouse, mm10).")
+    parser.add_argument("--regions", required=True, help="Input BED file of regions of interest.")
     parser.add_argument("--outdir", required=True, help="Output directory.")
-    parser.add_argument("--assembly", default="mm10", choices=["mm10"], help="Current mouse registry assembly.")
-    parser.add_argument("--ccre-bed", default=None, help="Path to local mm10 cCRE BED.")
-    parser.add_argument("--ccre-bed-url", default=DEFAULT_CCRE_BED_URL, help="Registry BED URL.")
+    parser.add_argument("--assembly", default="mm10", choices=list(CCRE_BED_URLS), help="Genome assembly.")
+    parser.add_argument("--ccre-bed", default=None, help="Path to a local cCRE BED file (skips auto-download).")
+    parser.add_argument("--ccre-bed-url", default=None, help="Override the default registry BED URL for the chosen assembly.")
     parser.add_argument("--graphql-url", default=DEFAULT_GRAPHQL_URL, help="SCREEN GraphQL endpoint.")
     parser.add_argument("--min-overlap-bp", type=int, default=1, help="Minimum overlap in bp.")
     parser.add_argument("--min-query-frac", type=float, default=0.0, help="Minimum query overlap fraction.")
@@ -346,11 +354,12 @@ def prepare_ccre_bed(args: argparse.Namespace, outdir: Path) -> Path:
         if not path.exists():
             raise WorkflowError(f"--ccre-bed does not exist: {path}")
         return path
+    url = args.ccre_bed_url or CCRE_BED_URLS[args.assembly]
     cache_dir = outdir / "cache"
     ensure_dir(cache_dir)
-    bed_path = cache_dir / Path(args.ccre_bed_url).name
+    bed_path = cache_dir / Path(url).name
     if not bed_path.exists():
-        download_file(args.ccre_bed_url, bed_path)
+        download_file(url, bed_path)
     else:
         log(f"Using cached cCRE BED: {bed_path}")
     return bed_path
@@ -1030,15 +1039,17 @@ def main() -> int:
         sleep_seconds=args.sleep_seconds,
     )
 
+    api_assembly = ASSEMBLY_API_NAME[args.assembly]
+
     log("Fetching biosample metadata")
-    biosample_meta = fetch_biosample_metadata(client, args.assembly, cache_dir)
+    biosample_meta = fetch_biosample_metadata(client, api_assembly, cache_dir)
     write_tsv(biosample_meta, outdir / "biosample_metadata.tsv")
     log(f"Retrieved metadata for {len(biosample_meta):,} biosamples")
 
     log("Fetching biosample-specific cCRE activity")
     activity_df = fetch_all_activities(
         accessions=list(overlapping_ccres["ccre_accession"].astype(str)),
-        assembly=args.assembly,
+        assembly=api_assembly,
         client=client,
         biosample_meta=biosample_meta,
         cache_dir=activity_cache,

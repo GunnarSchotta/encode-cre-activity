@@ -1,10 +1,9 @@
-# ENCODE Mouse cCRE Activity Pipeline
+# ENCODE cCRE Activity Pipeline
 
 A two-script pipeline for characterising ENCODE cis-Regulatory Element (cCRE)
-activity across user-defined genomic regions of interest (ROIs) in the mouse
-genome (mm10).  Activity data are retrieved from the
-[SCREEN](https://screen.encodeproject.org/) GraphQL API and summarised into
-biosample-grouped heatmaps with per-ROI activity calls.
+activity across user-defined genomic regions of interest (ROIs).  Supports mouse (mm10) and human (hg38) assemblies.  Activity data are
+retrieved from the [SCREEN](https://screen.encodeproject.org/) GraphQL API and
+summarised into biosample-grouped heatmaps with per-ROI activity calls.
 
 ---
 
@@ -69,11 +68,20 @@ python encode_mouse_cre_activity.py \
     --outdir   results/step1
 ```
 
-This downloads the mm10 cCRE registry BED on first run (cached in
-`results/step1/cache/`), intersects it with `my_regions.bed`, and queries the
-SCREEN API for biosample-specific DNase, ATAC, H3K4me3, H3K27ac, and CTCF
-Z-scores for every overlapping cCRE.  Results are cached per-accession so that
-re-runs only fetch missing data.
+This downloads the cCRE registry BED for the chosen assembly on first run
+(cached in `results/step1/cache/`), intersects it with `my_regions.bed`, and
+queries the SCREEN API for biosample-specific DNase, ATAC, H3K4me3, H3K27ac,
+and CTCF Z-scores for every overlapping cCRE.  Results are cached per-accession
+so that re-runs only fetch missing data.
+
+Use `--assembly` to switch genome build (default: `mm10`):
+
+```bash
+python encode_mouse_cre_activity.py \
+    --regions  my_regions.bed \
+    --assembly hg38 \
+    --outdir   results/step1
+```
 
 Key output: `results/step1/roi_activity_long.tsv`
 
@@ -100,9 +108,10 @@ Key outputs:
 
 | Argument | Default | Description |
 |----------|---------|-------------|
-| `--regions` | *required* | Input BED file of ROIs (mm10) |
+| `--regions` | *required* | Input BED file of ROIs |
 | `--outdir` | *required* | Output directory |
-| `--ccre-bed` | *(auto-download)* | Path to a local mm10 cCRE BED file |
+| `--assembly` | `mm10` | Genome assembly: `mm10` (mouse) or `hg38` (human) |
+| `--ccre-bed` | *(auto-download)* | Path to a local cCRE BED file (skips auto-download) |
 | `--min-overlap-bp` | `1` | Minimum overlap in bp |
 | `--min-query-frac` | `0.0` | Minimum fraction of query interval that must overlap |
 | `--min-ccre-frac` | `0.0` | Minimum fraction of cCRE that must overlap |
