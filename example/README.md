@@ -12,7 +12,7 @@ Run from inside the `example/` directory.
 **Step 1 — overlap ROIs with cCREs and fetch activity data**
 
 ```bash
-python ../encode_mouse_cre_activity.py \
+python ../encode_cre_activity.py \
     --regions test.bed \
     --outdir  results/step1
 ```

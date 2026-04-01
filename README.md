@@ -14,7 +14,7 @@ User BED (mm10 ROIs)
         │
         ▼
 ┌──────────────────────────────────┐
-│  encode_mouse_cre_activity.py    │  Step 1 — overlap & API query
+│  encode_cre_activity.py    │  Step 1 — overlap & API query
 │                                  │
 │  • Intersects ROIs with mm10     │
 │    cCRE registry (ENCODE V4)     │
@@ -63,7 +63,7 @@ pip install pandas numpy requests matplotlib seaborn
 ### Step 1 — Overlap ROIs with cCREs and fetch activity
 
 ```bash
-python encode_mouse_cre_activity.py \
+python encode_cre_activity.py \
     --regions  my_regions.bed \
     --outdir   results/step1
 ```
@@ -77,7 +77,7 @@ so that re-runs only fetch missing data.
 Use `--assembly` to switch genome build (default: `mm10`):
 
 ```bash
-python encode_mouse_cre_activity.py \
+python encode_cre_activity.py \
     --regions  my_regions.bed \
     --assembly hg38 \
     --outdir   results/step1
@@ -104,7 +104,7 @@ Key outputs:
 
 ## Script reference
 
-### `encode_mouse_cre_activity.py`
+### `encode_cre_activity.py`
 
 | Argument | Default | Description |
 |----------|---------|-------------|
