@@ -1,0 +1,16 @@
+# API response cache and downloaded reference files (auto-generated on first run)
+example/results/step1/cache/
+
+# Large intermediate file (108 MB; reproduced by running step 1)
+example/results/step1/roi_activity_long.tsv
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
